@@ -484,6 +484,25 @@ ${typeof window !== 'undefined' ? window.location.origin : ''}/public`, []);
         return a.login_id.localeCompare(b.login_id);
     });
 
+    // 대표계정 종료일이 같은 그룹끼리 배경색으로 묶어 보여준다.
+    // 종료일이 바뀔 때마다 두 색을 번갈아 쓰고, 같은 날짜가 4개 이상인 묶음만 제3의 색으로 강조한다.
+    const masterEndBgByDate = new Map<string, string>();
+    {
+        const counts = new Map<string, number>();
+        for (const acc of sortedAccounts) {
+            if (acc.master_end_date) counts.set(acc.master_end_date, (counts.get(acc.master_end_date) || 0) + 1);
+        }
+        const pairColors = ['bg-sky-100', 'bg-amber-100'];
+        let pairIndex = 0;
+        for (const acc of sortedAccounts) {
+            const d = acc.master_end_date;
+            if (!d || masterEndBgByDate.has(d)) continue;
+            const n = counts.get(d) || 0;
+            if (n >= 4) masterEndBgByDate.set(d, 'bg-violet-200');
+            else masterEndBgByDate.set(d, pairColors[pairIndex++ % 2]);
+        }
+    }
+
     const toggleRow = (id: string) => setExpandedRows(prev => {
         const next = new Set(prev);
         if (next.has(id)) next.delete(id); else next.add(id);
@@ -1262,7 +1281,9 @@ ${typeof window !== 'undefined' ? window.location.origin : ''}/public`, []);
                                                     <span className="absolute -top-6 left-0 bg-blue-600 text-white text-[9px] px-2 py-0.5 rounded shadow-lg animate-bounce z-10">@dalbus.com 복사됨!</span>
                                                 )}
                                             </div>
-                                            <div className={`col-span-2 font-mono whitespace-nowrap ${isWarning ? 'text-red-500 font-bold' : 'text-slate-600'}`} onClick={() => toggleRow(acc.id)}>{masterEnd}</div>
+                                            <div className={`col-span-2 font-mono whitespace-nowrap ${isWarning ? 'text-red-500 font-bold' : 'text-slate-600'}`} onClick={() => toggleRow(acc.id)}>
+                                                <span className={`inline-block rounded px-1.5 py-0.5 ${(acc.master_end_date && masterEndBgByDate.get(acc.master_end_date)) || ''}`}>{masterEnd}</span>
+                                            </div>
                                             <div className="col-span-4 text-slate-400 text-[10px] truncate whitespace-nowrap" title={acc.memo} onClick={() => toggleRow(acc.id)}>{acc.memo}</div>
                                             <div
                                                 className={`col-span-1 text-center font-bold whitespace-nowrap ${acc.used_slots > acc.max_slots ? 'text-amber-600' : 'text-blue-600'}`}
