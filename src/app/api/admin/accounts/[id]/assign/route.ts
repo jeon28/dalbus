@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { addDays, format, parseISO } from 'date-fns';
-import { findFirstEmptySlot, syncUsedSlots } from '@/lib/assignment-utils';
+import { findFirstEmptySlot, normalizeSlots } from '@/lib/assignment-utils';
 import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
@@ -297,7 +297,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         }
 
         // Sync Used Slots
-        await syncUsedSlots(account_id, 'tidal_accounts', assignmentTable);
+        // 마스터 표시/사용 슬롯 수 정리 (1번 슬롯에 배정되면 그 배정이 마스터가 된다)
+        await normalizeSlots(account_id, assignmentTable, 'tidal_accounts');
 
         // Update Order Status (But NOT start_date/end_date on order table)
         await supabaseAdmin

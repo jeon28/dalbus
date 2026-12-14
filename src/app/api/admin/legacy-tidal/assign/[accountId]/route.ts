@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
-import { findFirstEmptySlot, syncUsedSlots } from '@/lib/assignment-utils';
+import { findFirstEmptySlot, normalizeSlots } from '@/lib/assignment-utils';
 
 export const dynamic = 'force-dynamic';
 
@@ -126,7 +126,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ acc
         }
 
         // Sync used_slots
-        await syncUsedSlots(account_id, 'legacy_tidal_accounts', 'legacy_tidal_assignments');
+        // 마스터 표시/사용 슬롯 수 정리 (1번 슬롯에 배정되면 그 배정이 마스터가 된다)
+        await normalizeSlots(account_id, 'legacy_tidal_assignments', 'legacy_tidal_accounts');
 
         return NextResponse.json({ success: true });
     } catch (error) {

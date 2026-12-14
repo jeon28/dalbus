@@ -43,7 +43,7 @@ import { differenceInDays, parseISO, format, addDays } from 'date-fns';
 import { PhoneLink } from '@/components/admin/PhoneLink';
 import { ViewModeToggle } from '@/components/admin/ViewModeToggle';
 import { EmailTemplateModal, type EmailTemplate } from '@/components/admin/EmailTemplateModal';
-import { getSlotRenderCount, findMasterAssignment } from '@/lib/slot-utils';
+import { getSlotRenderCount, findMasterAssignment, isMoveTargetAccount } from '@/lib/slot-utils';
 import { fetchDerivedPassword } from '@/lib/password-client';
 import { copyStoredCredentials } from '@/lib/copy-credentials';
 import { PasswordGenerateButton } from '@/components/admin/PasswordGenerateButton';
@@ -561,13 +561,13 @@ try {
 
     const handleToggleActive = async (assignment: Assignment, accountId?: string) => {
         // 활성 → 비활성 전환 시 클릭 실수 방지 확인 (재활성화는 확인 없이 진행)
-        // 마스터 슬롯도 비활성 가능: 비활성 내역에서 삭제하면 다음 슬롯이 마스터로 승격된다.
+        // 마스터 슬롯도 비활성 가능: 삭제해도 자동 승격은 없고, 마스터 자리는 비워 둔다.
         const isCurrentlyActive = assignment.is_active ?? true;
         if (isCurrentlyActive) {
             const isMaster = assignment.type === 'master' || assignment.slot_number === 0;
             const slotLabel = assignment.accounts?.login_id ? `${assignment.accounts.login_id}-${assignment.slot_number + 1}` : '';
             const label = `${slotLabel}${assignment.buyer_name ? ` (${assignment.buyer_name})` : ''}`.trim();
-            const masterNote = isMaster ? '\n마스터 슬롯입니다. 비활성 내역에서 삭제하면 남은 그룹원 중 가장 앞 슬롯이 새 마스터가 됩니다.' : '';
+            const masterNote = isMaster ? '\n마스터 슬롯입니다. 비활성 내역에서 삭제하면 마스터 자리(1번)는 비워지며, 새 마스터는 1번 슬롯으로 직접 지정해야 합니다.' : '';
             if (!confirm(`${label ? `[${label}] ` : ''}배정을 비활성화하시겠습니까?\n비활성 내역으로 이동됩니다.${masterNote}`)) return;
         }
 
@@ -739,7 +739,7 @@ try {
 
     const openMoveModal = (currentAssignment: Assignment) => {
         setSelectedAssignment(currentAssignment);
-        setMoveTargets(accounts.filter(a => a.used_slots < a.max_slots));
+        setMoveTargets(accounts.filter(a => isMoveTargetAccount(a, currentAssignment.id)));
         setSelectedTargetAccount(''); setSelectedTargetSlot(null); setIsMoveModalOpen(true);
     };
 

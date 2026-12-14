@@ -12,6 +12,7 @@ import styles from '../../admin.module.css';
 import * as XLSX from 'xlsx';
 import { apiFetch } from '@/lib/api';
 import { copyStoredCredentials } from '@/lib/copy-credentials';
+import { findMasterAssignment } from '@/lib/slot-utils';
 
 interface LegacyTidalHistory {
     id: string;
@@ -680,9 +681,9 @@ function LegacyTidalInactiveContent() {
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2 flex-wrap">
                             <span>그룹 현황 / {groupAccount?.login_id}</span>
-                            {groupAccount && getSlotAssignment(groupAccount, 0)?.tidal_id && (
+                            {groupAccount && findMasterAssignment(groupAccount.order_accounts)?.tidal_id && (
                                 <span className="text-[11px] font-normal text-gray-500 font-mono">
-                                    Master: {getSlotAssignment(groupAccount, 0)?.tidal_id}
+                                    Master: {findMasterAssignment(groupAccount.order_accounts)?.tidal_id}
                                 </span>
                             )}
                         </DialogTitle>
@@ -705,7 +706,9 @@ function LegacyTidalInactiveContent() {
                                 <tbody>
                                     {Array.from({ length: groupAccount.max_slots || 6 }).map((_, i) => {
                                         const oa = getSlotAssignment(groupAccount, i);
-                                        const isMaster = i === 0 || oa?.type === 'master';
+                                        // 마스터는 그룹당 한 명: 1번 슬롯 배정이 우선, 비어 있으면 type 표시 기준
+                                        const masterOa = findMasterAssignment(groupAccount.order_accounts);
+                                        const isMaster = masterOa ? masterOa.id === oa?.id : i === 0;
                                         const empty = !oa;
                                         return (
                                             <tr

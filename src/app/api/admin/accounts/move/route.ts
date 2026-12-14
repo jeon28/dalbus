@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
-import { syncUsedSlots } from '@/lib/assignment-utils';
+import { normalizeSlots } from '@/lib/assignment-utils';
 
 export const dynamic = 'force-dynamic';
 
@@ -103,9 +103,12 @@ export async function POST(req: NextRequest) {
 
         if (moveError) throw moveError;
 
-        // 4. Update used_slots counts
-        await syncUsedSlots(sourceAccountId, 'tidal_accounts', assignmentTable);
-        await syncUsedSlots(target_account_id, 'tidal_accounts', assignmentTable);
+        // 4. 마스터 표시/사용 슬롯 수 정리 (양쪽 그룹 모두)
+        //    마스터가 하위 슬롯으로 내려가거나 다른 그룹으로 옮겨가면 마스터 지위가 바뀐다.
+        await normalizeSlots(target_account_id, assignmentTable, 'tidal_accounts');
+        if (sourceAccountId !== target_account_id) {
+            await normalizeSlots(sourceAccountId, assignmentTable, 'tidal_accounts');
+        }
 
         return NextResponse.json({ success: true });
 

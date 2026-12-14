@@ -36,7 +36,7 @@ import {
 } from "@/components/ui/select";
 
 import { differenceInDays, parseISO, format, addDays } from 'date-fns';
-import { getSlotRenderCount } from '@/lib/slot-utils';
+import { getSlotRenderCount, isMoveTargetAccount } from '@/lib/slot-utils';
 import { fetchDerivedPassword } from '@/lib/password-client';
 import { copyCredentials } from '@/lib/copy-credentials';
 import { PasswordGenerateButton } from '@/components/admin/PasswordGenerateButton';
@@ -768,10 +768,10 @@ ${typeof window !== 'undefined' ? window.location.origin : process.env.NEXT_PUBL
             }
         }
 
-        // 마스터도 삭제 가능: 비활성 처리 후 삭제된 데이터로 이동하고, 남은 그룹원 중
-        // 가장 작은 슬롯 번호가 자동으로 마스터로 승격된다 (서버 normalizeSlots).
+        // 마스터도 삭제 가능: 비활성 처리 후 삭제된 데이터로 이동한다. 마스터 자리는 비워 두며
+        // 자동 승격하지 않는다. 새 마스터는 관리자가 1번 슬롯으로 이동/배정해 직접 지정한다.
         const message = isMaster && hasUsers
-            ? '마스터 계정입니다. 비활성 처리 후 삭제되며, 남은 그룹원 중 가장 앞 슬롯이 새 마스터가 됩니다.\n삭제하시겠습니까? (삭제된 데이터 보기에 저장되며, 메인 페이지에서 관리 가능합니다)'
+            ? '마스터 계정입니다. 비활성 처리 후 삭제되며, 마스터 자리(1번)는 비워집니다. 새 마스터는 1번 슬롯으로 직접 지정해 주세요.\n삭제하시겠습니까? (삭제된 데이터 보기에 저장되며, 메인 페이지에서 관리 가능합니다)'
             : '해당 기록을 삭제하시겠습니까? (삭제된 데이터 보기에 저장되며, 메인 페이지에서 관리 가능합니다)';
         if (!confirm(message)) return;
         try {
@@ -1071,7 +1071,7 @@ try {
 
     const openMoveModal = (currentAssignment: Assignment) => {
         setSelectedAssignment(currentAssignment);
-        setMoveTargets(accounts.filter(a => a.used_slots < a.max_slots));
+        setMoveTargets(accounts.filter(a => isMoveTargetAccount(a, currentAssignment.id)));
         setSelectedTargetAccount('');
         setSelectedTargetSlot(null);
         setIsMoveModalOpen(true);

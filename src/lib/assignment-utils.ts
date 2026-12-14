@@ -25,7 +25,7 @@ export async function normalizeSlots(
     // 1. Fetch current non-deleted assignments
     const { data: slots, error: fetchError } = await supabaseAdmin
         .from(assignmentTable)
-        .select('id, slot_number, type')
+        .select('id, slot_number, type, is_active')
         .eq('account_id', accountId)
         .eq('is_deleted', false)
         .order('slot_number', { ascending: true });
@@ -51,14 +51,21 @@ export async function normalizeSlots(
         );
     }
 
-    // 2. 마스터는 항상 한 건만 유지한다. (슬롯 번호는 그대로 둔다)
-    //    - 마스터가 여러 건이면 가장 작은 슬롯 번호만 남기고 나머지는 user로 내린다.
-    //    - 마스터가 없으면(마스터 슬롯 하드 삭제 후) 가장 작은 슬롯 번호를 승격시킨다.
-    //      번호를 당기지 않으므로 승격된 슬롯이 0번이 아닐 수도 있다.
-    const master = slots.find(s => s.type === 'master') ?? slots[0];
+    // 2. 마스터는 많아야 한 건이다. (슬롯 번호는 그대로 둔다)
+    //    - 1번 슬롯(slot_number 0)에 배정이 있으면 그 배정이 마스터다. 마스터였던 사용자가
+    //      하위 슬롯으로 내려가면 마스터 지위를 잃고 user가 된다.
+    //    - 1번 슬롯이 비어 있으면 기존 마스터 표시만 유지한다(여러 건이면 가장 작은 슬롯 번호).
+    //    - 마스터가 삭제되어 아예 없으면 자동 승격하지 않는다. 마스터 자리는 비워 두고,
+    //      관리자가 1번 슬롯으로 이동/배정해 직접 지정한다. (예전에는 가장 앞 슬롯을 자동
+    //      승격시켜 엉뚱한 사용자가 마스터가 되었다.)
+    const firstSlot = slots.filter(s => s.slot_number === 0);
+    const master =
+        firstSlot.find(s => s.is_active) ??
+        firstSlot[0] ??
+        slots.find(s => s.type === 'master');
 
     for (const slot of slots) {
-        const newType = slot.id === master.id ? 'master' : (slot.type === 'master' ? 'user' : slot.type);
+        const newType = master && slot.id === master.id ? 'master' : (slot.type === 'master' ? 'user' : slot.type);
 
         // 불필요한 updated_at 갱신을 막기 위해 실제로 바뀔 때만 업데이트
         if (newType !== slot.type) {

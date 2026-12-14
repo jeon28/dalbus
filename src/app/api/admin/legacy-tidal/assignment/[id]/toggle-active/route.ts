@@ -32,7 +32,7 @@ export async function POST(
         }
 
         // 마스터 슬롯도 비활성 가능. 목록은 항상 showInactive=true 로 조회하므로 비활성 마스터가
-        // 있어도 그룹은 그대로 보이고, 비활성 내역에서 삭제하면 normalizeSlots 가 다음 슬롯을 승격한다.
+        // 있어도 그룹은 그대로 보이고, 비활성 내역에서 삭제해도 자동 승격은 없다(마스터 자리는 비워 둔다).
 
         const nextStatus = !current.is_active;
 
